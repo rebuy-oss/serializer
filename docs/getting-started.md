@@ -64,6 +64,45 @@ If you configure a class again, the new call replaces the earlier configuration,
 generates. For example, `withClassForSerializer()` after `withClass()` replaces the serializer configuration and keeps
 the deserializer.
 
+#### Discover classes
+
+It is also possible to discover classes in a directory. The resource and the exclude patterns work the same as
+the `resource` and `exclude` options of the Symfony service container. 
+
+This feature needs the `symfony/config` component:
+
+```bash
+composer require symfony/config
+```
+
+```php
+$config = SerializerConfigBuilder::create($cacheDirectory)
+    ->withMetadataBuilder($builder)
+    ->withClassesFromResource(
+        __DIR__.'/src/Model/*',
+        'App\Model',
+        [__DIR__.'/src/Model/{Internal,Legacy}', __DIR__.'/src/Model/*Test.php'],
+    );
+```
+
+| Generates                   | Method                                     |
+|-----------------------------|--------------------------------------------|
+| Serializer and deserializer | `withClassesFromResource()`                |
+| Serializer only             | `withClassesFromResourceForSerializer()`   |
+| Deserializer only           | `withClassesFromResourceForDeserializer()` |
+
+- The resource is an absolute path to a directory, a file or a glob pattern (`*`, `?`, `[...]`, `{a,b}`, `**`). A
+  matched directory includes all its subdirectories.
+- The namespace maps to the part of the path before the first glob character. For `src/Model/*`, the namespace
+  `App\Model` maps to `src/Model`.
+- The exclude patterns are absolute paths or glob patterns inside the resource. The builder does not load excluded
+  files.
+- The builder only uses concrete classes. It skips interfaces, traits, enums and abstract classes.
+- A file that does not contain the expected class causes an exception.
+
+The builder finds the classes when you call the method. This means that a later `withClass()` call replaces the 
+configuration of a discovered class.
+
 ### Null and empty values
 
 By default, the serializer leaves out fields whose value is `null`. Call `withSerializeNull()` to write them as `null`.

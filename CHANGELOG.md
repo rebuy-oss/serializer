@@ -26,6 +26,8 @@
   See the README for how to use it.
 * Support JMS `PreSerialize` and `PostSerialize`. The methods are called on every serialized object, also on objects
   that a custom handler serializes. Excluded objects get no calls.
+* Add possibility to discover classes in a directory. If classes have to be excluded, a separate argument can be passed
+  where you define the exclusion pattern.
 
 # 3.x
 

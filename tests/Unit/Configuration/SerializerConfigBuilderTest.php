@@ -26,6 +26,10 @@ use Tests\Liip\Serializer\Fixtures\ExcludeIfModel;
 #[Medium]
 class SerializerConfigBuilderTest extends TestCase
 {
+    private const string FIXTURE_DIRECTORY = __DIR__.'/../../Fixtures/Builder';
+
+    private const string FIXTURE_NAMESPACE = 'Tests\Liip\Serializer\Fixtures\Builder';
+
     private string $cacheDirectory;
 
     protected function setUp(): void
@@ -259,6 +263,49 @@ class SerializerConfigBuilderTest extends TestCase
         ;
 
         self::assertFileExists($this->getFilePath('serialize', 'Concrete'));
+        self::assertFileExists($this->getFilePath('serialize', 'Sub_Nested'));
+    }
+
+    public function testWithClassesFromResourceGeneratesBothSides(): void
+    {
+        $this->createBuilder()
+            ->withClassesFromResource(self::FIXTURE_DIRECTORY.'/*', self::FIXTURE_NAMESPACE, [self::FIXTURE_DIRECTORY.'/Sub'])
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete'));
+        self::assertFileExists($this->getFilePath('deserialize', 'Concrete'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Sub_Nested'));
+        self::assertFileDoesNotExist($this->getFilePath('deserialize', 'Sub_Nested'));
+    }
+
+    public function testWithClassesFromResourceForSerializerAndDeserializer(): void
+    {
+        $this->createBuilder()
+            ->withClassesFromResourceForSerializer(self::FIXTURE_DIRECTORY, self::FIXTURE_NAMESPACE, [], ['1'], [new GroupCombination(['api'])])
+            ->withClassesFromResourceForDeserializer(self::FIXTURE_DIRECTORY.'/Sub', self::FIXTURE_NAMESPACE.'\Sub')
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_api_1'));
+        self::assertFileExists($this->getFilePath('serialize', 'Sub_Nested_api_1'));
+        self::assertFileExists($this->getFilePath('deserialize', 'Sub_Nested'));
+        self::assertFileDoesNotExist($this->getFilePath('deserialize', 'Concrete'));
+    }
+
+    public function testWithClassAfterWithClassesFromResourceReplacesDiscoveredConfiguration(): void
+    {
+        $this->createBuilder()
+            ->withClassesFromResource(self::FIXTURE_DIRECTORY, self::FIXTURE_NAMESPACE)
+            ->withClass(Concrete::class, ['2'])
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_2'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Concrete'));
         self::assertFileExists($this->getFilePath('serialize', 'Sub_Nested'));
     }
 

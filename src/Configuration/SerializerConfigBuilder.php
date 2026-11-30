@@ -45,8 +45,11 @@ final class SerializerConfigBuilder
 
     private ?ExpressionLanguage $expressionLanguage = null;
 
+    private readonly ClassDiscovery $classDiscovery;
+
     public function __construct(private readonly string $cacheDirectory)
     {
+        $this->classDiscovery = new ClassDiscovery();
     }
 
     public static function create(string $cacheDirectory): self
@@ -99,6 +102,40 @@ final class SerializerConfigBuilder
         }
 
         return $this;
+    }
+
+    /**
+     * @param list<string>           $exclude
+     * @param list<string|int>       $versions
+     * @param list<GroupCombination> $groupCombinations
+     */
+    public function withClassesFromResource(string $resource, string $namespace, array $exclude = [], array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    {
+        $classNames = $this->classDiscovery->findClasses($resource, $namespace, $exclude);
+
+        return $this->withClasses($classNames, $versions, $groupCombinations);
+    }
+
+    /**
+     * @param list<string>           $exclude
+     * @param list<string|int>       $versions
+     * @param list<GroupCombination> $groupCombinations
+     */
+    public function withClassesFromResourceForSerializer(string $resource, string $namespace, array $exclude = [], array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    {
+        $classNames = $this->classDiscovery->findClasses($resource, $namespace, $exclude);
+
+        return $this->withClassesForSerializer($classNames, $versions, $groupCombinations);
+    }
+
+    /**
+     * @param list<string> $exclude
+     */
+    public function withClassesFromResourceForDeserializer(string $resource, string $namespace, array $exclude = []): static
+    {
+        $classNames = $this->classDiscovery->findClasses($resource, $namespace, $exclude);
+
+        return $this->withClassesForDeserializer($classNames);
     }
 
     /**

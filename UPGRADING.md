@@ -74,6 +74,8 @@ Configuration
        ->withSerializeNull()
        ->withNullAsDefault(false)
        ->withEventDispatcher($dispatcher)
+       ->withDefaultGroupCombinations([new GroupCombination(['api'])])
+       ->withDefaultVersions(['', '1', '2'])
        ->withClass(
            Product::class,
            versions: ['1', '2'],
@@ -82,29 +84,30 @@ Configuration
                new GroupCombination(['api', 'detail'], versions: ['2']),
            ],
        )
-       ->withClass(Other::class, versions: ['', '1', '2'], groupCombinations: [new GroupCombination(['api'])]);
+       ->withClass(Other::class);
 
    $config->buildCompiler()->compile();
    $serializer = $config->buildSerializer();
    ```
 
- * Global defaults for versions and group combinations are removed. Pass `versions` and `groupCombinations` to each
-   `withClass()`/`withClasses()` call
  * The options map to these builder methods:
 
-   | 3.x option                                       | 4.0 builder method           |
-   |--------------------------------------------------|------------------------------|
-   | `allow_generic_arrays`                           | `withAllowGenericArrays()`   |
-   | `handlers`                                       | `withHandlers()`             |
-   | `generation.serialization.serialize_null`        | `withSerializeNull()`        |
-   | `generation.deserialization.null_as_default`     | `withNullAsDefault()`        |
+   | 3.x option                                       | 4.0 builder method                |
+   |--------------------------------------------------|-----------------------------------|
+   | `default_versions`                               | `withDefaultVersions()`           |
+   | `default_group_combinations`                     | `withDefaultGroupCombinations()`  |
+   | `allow_generic_arrays`                           | `withAllowGenericArrays()`        |
+   | `handlers`                                       | `withHandlers()`                  |
+   | `generation.serialization.serialize_null`        | `withSerializeNull()`             |
+   | `generation.deserialization.null_as_default`     | `withNullAsDefault()`             |
 
  * `GeneratorConfiguration` is now `final readonly` and no longer implements `\IteratorAggregate`. Remove the methods
    `addClassToGenerate()`, `getDefaultVersions()` and `getDefaultGroupCombinations()`, use `getSerializerClasses()`
    and `getDeserializerClasses()` instead
  * `ClassToGenerate` is now `final readonly` and no longer implements `\IteratorAggregate`. Its constructor no longer
    takes a `GeneratorConfiguration`. Remove the methods `getDefaultVersions()` and `addGroupCombination()`, use
-   `getGroupCombinations()` and `getVersions()` instead
+   `getGroupCombinations()` and `getVersions()` instead. `getVersions()` no longer takes a `GroupCombination`. Both
+   methods return `null` when the class uses the defaults
  * `GroupCombination` is now `final readonly`. Its constructor no longer takes the containing `ClassToGenerate`
 
    *Before*

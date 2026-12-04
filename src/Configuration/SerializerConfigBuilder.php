@@ -30,6 +30,16 @@ final class SerializerConfigBuilder
      */
     private array $deserializerClasses = [];
 
+    /**
+     * @var list<string>|null
+     */
+    private ?array $defaultVersions = null;
+
+    /**
+     * @var list<GroupCombination>|null
+     */
+    private ?array $defaultGroupCombinations = null;
+
     private bool $allowGenericArrays = false;
 
     private bool $serializeNull = false;
@@ -65,11 +75,33 @@ final class SerializerConfigBuilder
     }
 
     /**
-     * @param list<class-string>     $classNames
-     * @param list<string|int>       $versions
+     * @param list<string|int> $versions
+     */
+    public function withDefaultVersions(array $versions): static
+    {
+        $this->assertVersions($versions);
+        $this->defaultVersions = array_map(strval(...), $versions);
+
+        return $this;
+    }
+
+    /**
      * @param list<GroupCombination> $groupCombinations
      */
-    public function withClasses(array $classNames, array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    public function withDefaultGroupCombinations(array $groupCombinations): static
+    {
+        $this->assertGroupCombinations($groupCombinations);
+        $this->defaultGroupCombinations = $groupCombinations;
+
+        return $this;
+    }
+
+    /**
+     * @param list<class-string>          $classNames
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
+     */
+    public function withClasses(array $classNames, ?array $versions = null, ?array $groupCombinations = null): static
     {
         foreach ($classNames as $className) {
             $this->withClass($className, $versions, $groupCombinations);
@@ -79,11 +111,11 @@ final class SerializerConfigBuilder
     }
 
     /**
-     * @param list<class-string>     $classNames
-     * @param list<string|int>       $versions
-     * @param list<GroupCombination> $groupCombinations
+     * @param list<class-string>          $classNames
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
      */
-    public function withClassesForSerializer(array $classNames, array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    public function withClassesForSerializer(array $classNames, ?array $versions = null, ?array $groupCombinations = null): static
     {
         foreach ($classNames as $className) {
             $this->withClassForSerializer($className, $versions, $groupCombinations);
@@ -105,11 +137,11 @@ final class SerializerConfigBuilder
     }
 
     /**
-     * @param list<string>           $exclude
-     * @param list<string|int>       $versions
-     * @param list<GroupCombination> $groupCombinations
+     * @param list<string>                $exclude
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
      */
-    public function withClassesFromResource(string $resource, string $namespace, array $exclude = [], array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    public function withClassesFromResource(string $resource, string $namespace, array $exclude = [], ?array $versions = null, ?array $groupCombinations = null): static
     {
         $classNames = $this->classDiscovery->findClasses($resource, $namespace, $exclude);
 
@@ -117,11 +149,11 @@ final class SerializerConfigBuilder
     }
 
     /**
-     * @param list<string>           $exclude
-     * @param list<string|int>       $versions
-     * @param list<GroupCombination> $groupCombinations
+     * @param list<string>                $exclude
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
      */
-    public function withClassesFromResourceForSerializer(string $resource, string $namespace, array $exclude = [], array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    public function withClassesFromResourceForSerializer(string $resource, string $namespace, array $exclude = [], ?array $versions = null, ?array $groupCombinations = null): static
     {
         $classNames = $this->classDiscovery->findClasses($resource, $namespace, $exclude);
 
@@ -139,11 +171,11 @@ final class SerializerConfigBuilder
     }
 
     /**
-     * @param class-string           $className
-     * @param list<string|int>       $versions
-     * @param list<GroupCombination> $groupCombinations
+     * @param class-string                $className
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
      */
-    public function withClass(string $className, array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    public function withClass(string $className, ?array $versions = null, ?array $groupCombinations = null): static
     {
         $classToGenerate = $this->createClassToGenerate($className, $versions, $groupCombinations);
         $this->serializerClasses[$classToGenerate->getClassName()] = $classToGenerate;
@@ -153,11 +185,11 @@ final class SerializerConfigBuilder
     }
 
     /**
-     * @param class-string           $className
-     * @param list<string|int>       $versions
-     * @param list<GroupCombination> $groupCombinations
+     * @param class-string                $className
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
      */
-    public function withClassForSerializer(string $className, array $versions = [''], array $groupCombinations = [new GroupCombination([])]): static
+    public function withClassForSerializer(string $className, ?array $versions = null, ?array $groupCombinations = null): static
     {
         $classToGenerate = $this->createClassToGenerate($className, $versions, $groupCombinations);
         $this->serializerClasses[$classToGenerate->getClassName()] = $classToGenerate;
@@ -170,7 +202,7 @@ final class SerializerConfigBuilder
      */
     public function withClassForDeserializer(string $className): static
     {
-        $classToGenerate = $this->createClassToGenerate($className, [''], [new GroupCombination([])]);
+        $classToGenerate = $this->createClassToGenerate($className, null, null);
         $this->deserializerClasses[$classToGenerate->getClassName()] = $classToGenerate;
 
         return $this;
@@ -232,8 +264,9 @@ final class SerializerConfigBuilder
             throw new \LogicException('Call withMetadataBuilder() before buildCompiler().');
         }
 
+        $serializerClasses = array_map($this->applyDefaults(...), array_values($this->serializerClasses));
         $configuration = new GeneratorConfiguration(
-            array_values($this->serializerClasses),
+            $serializerClasses,
             array_values($this->deserializerClasses),
             $this->allowGenericArrays,
             null !== $this->expressionLanguage,
@@ -249,20 +282,34 @@ final class SerializerConfigBuilder
         );
     }
 
-    /**
-     * @param class-string           $className
-     * @param list<string|int>       $versions
-     * @param list<GroupCombination> $groupCombinations
-     */
-    private function createClassToGenerate(string $className, array $versions, array $groupCombinations): ClassToGenerate
+    private function applyDefaults(ClassToGenerate $classToGenerate): ClassToGenerate
     {
-        $this->assertVersions($versions);
-        $this->assertGroupCombinations($groupCombinations);
+        return new ClassToGenerate(
+            $classToGenerate->getClassName(),
+            $classToGenerate->getVersions() ?? $this->defaultVersions,
+            $classToGenerate->getGroupCombinations() ?? $this->defaultGroupCombinations,
+        );
+    }
+
+    /**
+     * @param class-string                $className
+     * @param list<string|int>|null       $versions
+     * @param list<GroupCombination>|null $groupCombinations
+     */
+    private function createClassToGenerate(string $className, ?array $versions, ?array $groupCombinations): ClassToGenerate
+    {
+        if (null !== $versions) {
+            $this->assertVersions($versions);
+            $versions = array_map(strval(...), $versions);
+        }
+        if (null !== $groupCombinations) {
+            $this->assertGroupCombinations($groupCombinations);
+        }
 
         /** @var class-string $normalizedClassName */
         $normalizedClassName = ltrim($className, '\\');
 
-        return new ClassToGenerate($normalizedClassName, array_map(strval(...), $versions), $groupCombinations);
+        return new ClassToGenerate($normalizedClassName, $versions, $groupCombinations);
     }
 
     /**

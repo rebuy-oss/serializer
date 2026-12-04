@@ -22,6 +22,7 @@ use Liip\MetadataParser\Reducer\PreferredReducer;
 use Liip\MetadataParser\Reducer\TakeBestReducer;
 use Liip\MetadataParser\Reducer\VersionReducer;
 use Liip\Serializer\Configuration\GeneratorConfiguration;
+use Liip\Serializer\Configuration\GroupCombination;
 use Liip\Serializer\Path\ModelPath;
 use Liip\Serializer\Template\Serialization;
 use Symfony\Component\Filesystem\Filesystem;
@@ -64,9 +65,13 @@ final readonly class SerializerGenerator
         $this->filesystem->mkdir($this->cacheDirectory);
 
         foreach ($this->configuration->getSerializerClasses() as $classToGenerate) {
-            foreach ($classToGenerate->getGroupCombinations() as $groupCombination) {
+            $groupCombinations = $classToGenerate->getGroupCombinations() ?? [new GroupCombination([])];
+
+            foreach ($groupCombinations as $groupCombination) {
                 $className = $classToGenerate->getClassName();
-                foreach ($classToGenerate->getVersions($groupCombination) as $version) {
+                $versions = $groupCombination->getVersions() ?? $classToGenerate->getVersions() ?? [''];
+
+                foreach ($versions as $version) {
                     $groups = $groupCombination->getGroups();
                     if ('' === $version) {
                         if ([] === $groups) {

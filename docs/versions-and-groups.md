@@ -11,18 +11,32 @@ The library generates one serializer for each group combination and each version
 
 Neither list may be empty.
 
+To change the defaults for all classes, call `withDefaultVersions()` and `withDefaultGroupCombinations()` on the
+`SerializerConfigBuilder`. They apply to each class that does not pass its own `versions` or `groupCombinations`, also
+to classes that you added before the call. The versions and group combinations of a class replace the defaults. The
+library does not merge them.
+
+```php
+$config = SerializerConfigBuilder::create($cacheDirectory)
+    ->withDefaultVersions(['', '1', '2'])
+    ->withDefaultGroupCombinations([new GroupCombination(['api'])])
+    ->withClass(Product::class)
+    ->withClass(Other::class, versions: ['2']);
+```
+
 To use different versions for one group combination, pass `versions` to the `GroupCombination`. These versions replace
 the versions of the class. The library does not merge them.
 
 ```php
-->withClass(
-    Product::class,
-    versions: ['1', '2'],
-    groupCombinations: [
-        new GroupCombination([]),
-        new GroupCombination(['api', 'detail'], versions: ['2']),
-    ],
-)
+$config = SerializerConfigBuilder::create($cacheDirectory)
+    ->withClass(
+        Product::class,
+        versions: ['1', '2'],
+        groupCombinations: [
+            new GroupCombination([]),
+            new GroupCombination(['api', 'detail'], versions: ['2']),
+        ],
+    );
 ```
 
 This generates three serializers for `Product`:

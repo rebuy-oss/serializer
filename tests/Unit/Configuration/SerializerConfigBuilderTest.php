@@ -309,6 +309,131 @@ class SerializerConfigBuilderTest extends TestCase
         self::assertFileExists($this->getFilePath('serialize', 'Sub_Nested'));
     }
 
+    public function testDefaultsAreApplied(): void
+    {
+        $this->createBuilder()
+            ->withDefaultVersions([1, '2'])
+            ->withDefaultGroupCombinations([new GroupCombination(['api'])])
+            ->withClass(Concrete::class)
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_api_1'));
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_api_2'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Concrete'));
+    }
+
+    public function testDefaultsSetAfterAddingClassesAreApplied(): void
+    {
+        $this->createBuilder()
+            ->withClass(Concrete::class)
+            ->withDefaultVersions(['1'])
+            ->withDefaultGroupCombinations([new GroupCombination(['api'])])
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_api_1'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Concrete'));
+    }
+
+    public function testExplicitConfigurationOverridesDefaults(): void
+    {
+        $this->createBuilder()
+            ->withDefaultVersions(['1'])
+            ->withDefaultGroupCombinations([new GroupCombination(['api'])])
+            ->withClass(Concrete::class, [''], [new GroupCombination([])])
+            ->withClass(Nested::class)
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Concrete_api_1'));
+        self::assertFileExists($this->getFilePath('serialize', 'Sub_Nested_api_1'));
+    }
+
+    public function testDefaultGroupCombinationKeepsOwnVersions(): void
+    {
+        $this->createBuilder()
+            ->withDefaultVersions(['1'])
+            ->withDefaultGroupCombinations([new GroupCombination([]), new GroupCombination(['api'], ['2'])])
+            ->withClass(Concrete::class)
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_1'));
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_api_2'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Concrete_api_1'));
+    }
+
+    public function testDefaultsDoNotAffectDeserializer(): void
+    {
+        $this->createBuilder()
+            ->withDefaultVersions(['1'])
+            ->withDefaultGroupCombinations([new GroupCombination(['api'])])
+            ->withClass(Concrete::class)
+            ->withClassForDeserializer(Nested::class)
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('deserialize', 'Concrete'));
+        self::assertFileExists($this->getFilePath('deserialize', 'Sub_Nested'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Sub_Nested_api_1'));
+    }
+
+    public function testBuildCompilerAppliesChangedDefaults(): void
+    {
+        $builder = $this->createBuilder()
+            ->withDefaultVersions(['1'])
+            ->withClass(Concrete::class)
+        ;
+        $builder->buildCompiler();
+
+        $builder
+            ->withDefaultVersions(['2'])
+            ->buildCompiler()
+            ->compile()
+        ;
+
+        self::assertFileExists($this->getFilePath('serialize', 'Concrete_2'));
+        self::assertFileDoesNotExist($this->getFilePath('serialize', 'Concrete_1'));
+    }
+
+    public function testWithDefaultVersionsRejectsEmptyList(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        SerializerConfigBuilder::create($this->cacheDirectory)
+            ->withDefaultVersions([])
+        ;
+    }
+
+    /**
+     * @param list<mixed> $groupCombinations
+     */
+    #[DataProvider('provideWithDefaultGroupCombinationsRejectsInvalidConfigurationCases')]
+    public function testWithDefaultGroupCombinationsRejectsInvalidConfiguration(array $groupCombinations): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        SerializerConfigBuilder::create($this->cacheDirectory)
+            ->withDefaultGroupCombinations($groupCombinations)
+        ;
+    }
+
+    /**
+     * @return iterable<string, array{list<mixed>}>
+     */
+    public static function provideWithDefaultGroupCombinationsRejectsInvalidConfigurationCases(): iterable
+    {
+        yield 'empty group combinations' => [[]];
+        yield 'group combinations without objects' => [[[]]];
+    }
+
     private function createBuilder(): SerializerConfigBuilder
     {
         return SerializerConfigBuilder::create($this->cacheDirectory)

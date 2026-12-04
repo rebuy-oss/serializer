@@ -7,14 +7,14 @@ namespace Liip\Serializer\Configuration;
 final readonly class ClassToGenerate
 {
     /**
-     * @param class-string           $className
-     * @param list<string>           $versions
-     * @param list<GroupCombination> $groupCombinations
+     * @param class-string                $className
+     * @param list<string>|null           $versions
+     * @param list<GroupCombination>|null $groupCombinations
      */
     public function __construct(
         private string $className,
-        private array $versions,
-        private array $groupCombinations,
+        private ?array $versions = null,
+        private ?array $groupCombinations = null,
     ) {
     }
 
@@ -27,18 +27,18 @@ final readonly class ClassToGenerate
     }
 
     /**
-     * @return list<GroupCombination>
+     * @return list<GroupCombination>|null
      */
-    public function getGroupCombinations(): array
+    public function getGroupCombinations(): ?array
     {
         return $this->groupCombinations;
     }
 
     /**
-     * @return list<string>
+     * @return list<string>|null
      */
-    public function getVersions(GroupCombination $groupCombination): array
+    public function getVersions(): ?array
     {
-        return $groupCombination->getVersions() ?? $this->versions;
+        return $this->versions;
     }
 }
